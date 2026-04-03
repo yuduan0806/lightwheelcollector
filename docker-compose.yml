@@ -1,0 +1,22 @@
+version: "3.9"
+
+services:
+  app:
+    build: .
+    container_name: wechat-mp-agent
+    restart: always
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    volumes:
+      # 持久化数据库和上传文件
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:///./data/wechat_mp.db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

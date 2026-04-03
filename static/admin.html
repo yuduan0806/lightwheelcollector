@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>采集团队智能客服 — 管理后台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#1f2937}
+a{text-decoration:none;color:inherit}
+
+/* ── 登录 ── */
+#login-page{display:flex;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%)}
+.login-box{background:#fff;border-radius:16px;padding:48px 40px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.login-box h2{text-align:center;margin-bottom:8px;font-size:22px;color:#1f2937}
+.login-box p{text-align:center;color:#6b7280;font-size:14px;margin-bottom:32px}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:13px;color:#374151;margin-bottom:6px;font-weight:500}
+.form-group input{width:100%;padding:10px 14px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:14px;outline:none;transition:border-color .2s}
+.form-group input:focus{border-color:#4f46e5}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}
+.btn-primary{background:#4f46e5;color:#fff;width:100%;justify-content:center;padding:12px}
+.btn-primary:hover{background:#4338ca}
+.btn-success{background:#10b981;color:#fff}
+.btn-success:hover{background:#059669}
+.btn-danger{background:#ef4444;color:#fff}
+.btn-danger:hover{background:#dc2626}
+.btn-ghost{background:transparent;color:#6b7280;border:1.5px solid #e5e7eb}
+.btn-ghost:hover{background:#f9fafb}
+.btn-sm{padding:6px 12px;font-size:13px}
+#login-err{color:#ef4444;font-size:13px;text-align:center;margin-top:12px;display:none}
+
+/* ── 布局 ── */
+#app{display:none;height:100vh;flex-direction:column}
+.topbar{height:56px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0}
+.topbar-logo{font-size:16px;font-weight:700;color:#4f46e5}
+.topbar-logo span{color:#1f2937}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.topbar-right .env-tag{font-size:12px;background:#f0fdf4;color:#16a34a;padding:3px 10px;border-radius:20px;border:1px solid #bbf7d0}
+
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:220px;background:#fff;border-right:1px solid #e5e7eb;padding:16px 0;flex-shrink:0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:14px;color:#374151;cursor:pointer;transition:all .15s;border-left:3px solid transparent}
+.nav-item:hover{background:#f9fafb;color:#4f46e5}
+.nav-item.active{background:#eef2ff;color:#4f46e5;border-left-color:#4f46e5;font-weight:500}
+.nav-item .icon{font-size:16px;width:20px;text-align:center}
+.nav-section{padding:14px 20px 6px;font-size:11px;color:#9ca3af;font-weight:600;letter-spacing:.5px}
+
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* ── 卡片 ── */
+.card{background:#fff;border-radius:12px;border:1px solid #e5e7eb;padding:20px;margin-bottom:16px}
+.card-title{font-size:15px;font-weight:600;margin-bottom:16px;color:#1f2937}
+
+/* ── 统计卡片 ── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.stat-card{background:#fff;border-radius:12px;border:1px solid #e5e7eb;padding:18px;display:flex;flex-direction:column;gap:6px}
+.stat-card .label{font-size:12px;color:#6b7280}
+.stat-card .value{font-size:28px;font-weight:700;line-height:1}
+.stat-card .sub{font-size:12px;color:#10b981}
+.stat-card.blue .value{color:#4f46e5}
+.stat-card.red .value{color:#ef4444}
+.stat-card.green .value{color:#10b981}
+.stat-card.orange .value{color:#f59e0b}
+
+/* ── 表格 ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:#f9fafb;border-bottom:1px solid #e5e7eb}
+th{padding:10px 14px;text-align:left;font-weight:500;color:#6b7280;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+
+/* ── 状态标签 ── */
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;white-space:nowrap}
+.badge-pending{background:#fef3c7;color:#92400e}
+.badge-processing{background:#dbeafe;color:#1d4ed8}
+.badge-resolved{background:#d1fae5;color:#065f46}
+.badge-closed{background:#f3f4f6;color:#6b7280}
+.badge-assigned{background:#ede9fe;color:#5b21b6}
+.badge-fixing{background:#fce7f3;color:#9d174d}
+.badge-testing{background:#e0f2fe;color:#0369a1}
+.badge-rejected{background:#fee2e2;color:#991b1b}
+.badge-critical{background:#fee2e2;color:#991b1b}
+.badge-high{background:#fef3c7;color:#92400e}
+.badge-medium{background:#dbeafe;color:#1d4ed8}
+.badge-low{background:#d1fae5;color:#065f46}
+
+/* ── 工具栏 ── */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.toolbar select,.toolbar input[type=text]{padding:8px 12px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;outline:none;background:#fff;color:#1f2937}
+.toolbar select:focus,.toolbar input[type=text]:focus{border-color:#4f46e5}
+.toolbar-right{margin-left:auto}
+
+/* ── 分页 ── */
+.pagination{display:flex;align-items:center;gap:8px;margin-top:16px;justify-content:center;font-size:13px}
+.page-btn{padding:6px 12px;border:1.5px solid #e5e7eb;border-radius:6px;cursor:pointer;background:#fff;color:#374151}
+.page-btn:hover{border-color:#4f46e5;color:#4f46e5}
+.page-btn.active{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.page-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── 模态框 ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:28px;width:600px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.3)}
+.modal-header{display:flex;align-items:center;margin-bottom:20px}
+.modal-header h3{font-size:16px;font-weight:600}
+.modal-close{margin-left:auto;cursor:pointer;font-size:20px;color:#9ca3af;line-height:1}
+.modal-close:hover{color:#1f2937}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid #f3f4f6}
+
+.field-group{margin-bottom:14px}
+.field-group label{display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:5px}
+.field-group input,.field-group select,.field-group textarea{width:100%;padding:9px 12px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:13px;outline:none;font-family:inherit}
+.field-group input:focus,.field-group select:focus,.field-group textarea:focus{border-color:#4f46e5}
+.field-group textarea{resize:vertical;min-height:80px}
+
+/* ── 详情面板 ── */
+.detail-row{display:flex;gap:8px;margin-bottom:10px;font-size:13px}
+.detail-row .key{color:#6b7280;width:80px;flex-shrink:0}
+.detail-row .val{color:#1f2937;flex:1}
+.comment-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.comment-item{padding:10px 12px;border-radius:8px;font-size:13px}
+.comment-item.system{background:#f9fafb;color:#6b7280;border-left:3px solid #e5e7eb}
+.comment-item.user{background:#eef2ff;color:#3730a3;border-left:3px solid #4f46e5}
+.comment-item .meta{font-size:11px;color:#9ca3af;margin-top:4px}
+
+/* ── 图表占位 ── */
+.chart-bar-wrap{display:flex;align-items:flex-end;gap:6px;height:100px;padding-top:8px}
+.chart-bar-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.chart-bar{width:100%;background:#4f46e5;border-radius:4px 4px 0 0;min-height:4px;transition:height .3s}
+.chart-bar-label{font-size:10px;color:#9ca3af}
+.chart-bar-val{font-size:10px;color:#4f46e5;font-weight:600}
+
+/* ── 空状态 ── */
+.empty{text-align:center;padding:48px 0;color:#9ca3af;font-size:14px}
+.empty .icon{font-size:40px;margin-bottom:12px}
+
+/* ── Toast ── */
+#toast{position:fixed;bottom:24px;right:24px;background:#1f2937;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;z-index:9999;transform:translateY(100px);opacity:0;transition:all .3s}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.success{background:#10b981}
+#toast.error{background:#ef4444}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="login-page">
+  <div class="login-box">
+    <h2>🛠️ 管理后台</h2>
+    <p>采集团队智能客服系统</p>
+    <div class="form-group">
+      <label>管理员密码</label>
+      <input type="password" id="pwd-input" placeholder="请输入密码" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">登 录</button>
+    <div id="login-err">密码错误，请重试</div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="app">
+  <div class="topbar">
+    <span class="topbar-logo">🛠️ <span>采集智能客服</span></span>
+    <div class="topbar-right">
+      <span class="env-tag" id="ai-tag">AI 加载中...</span>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">退出</button>
+    </div>
+  </div>
+  <div class="main">
+    <div class="sidebar">
+      <div class="nav-section">概览</div>
+      <div class="nav-item active" onclick="switchPage('dashboard')" id="nav-dashboard">
+        <span class="icon">📊</span>数据统计
+      </div>
+      <div class="nav-section">工单</div>
+      <div class="nav-item" onclick="switchPage('tickets')" id="nav-tickets">
+        <span class="icon">🎫</span>工单列表
+      </div>
+      <div class="nav-section">知识库</div>
+      <div class="nav-item" onclick="switchPage('faq')" id="nav-faq">
+        <span class="icon">💡</span>FAQ 管理
+      </div>
+      <div class="nav-section">系统</div>
+      <div class="nav-item" onclick="switchPage('users')" id="nav-users">
+        <span class="icon">👥</span>用户列表
+      </div>
+    </div>
+    <div class="content" id="content">
+      <!-- 动态渲染 -->
+    </div>
+  </div>
+</div>
+
+<!-- 工单详情/编辑 模态框 -->
+<div class="modal-bg" id="ticket-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-ticket-title">工单详情</h3>
+      <span class="modal-close" onclick="closeModal('ticket-modal')">✕</span>
+    </div>
+    <div id="modal-ticket-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('ticket-modal')">关闭</button>
+      <button class="btn btn-primary" onclick="saveTicketChanges()">保存修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- FAQ 编辑 模态框 -->
+<div class="modal-bg" id="faq-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="faq-modal-title">新增 FAQ</h3>
+      <span class="modal-close" onclick="closeModal('faq-modal')">✕</span>
+    </div>
+    <div id="faq-modal-body">
+      <div class="field-group">
+        <label>问题 *</label>
+        <input type="text" id="faq-question" placeholder="例：设备无法开机怎么办？">
+      </div>
+      <div class="field-group">
+        <label>答案 *</label>
+        <textarea id="faq-answer" rows="5" placeholder="输入详细解答..."></textarea>
+      </div>
+      <div class="field-group">
+        <label>关键词（英文逗号分隔）</label>
+        <input type="text" id="faq-keywords" placeholder="开机,黑屏,启动">
+      </div>
+      <div class="field-group">
+        <label>分类</label>
+        <select id="faq-category">
+          <option value="general">通用</option>
+          <option value="hardware">硬件侧</option>
+          <option value="software">软件侧</option>
+          <option value="network">网络侧</option>
+          <option value="content">内容侧</option>
+          <option value="device">设备侧</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('faq-modal')">取消</button>
+      <button class="btn btn-primary" onclick="saveFaq()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+const BASE = '';
+let TOKEN = localStorage.getItem('admin_token') || '';
+let currentPage = 'dashboard';
+let editingFaqId = null;
+let editingTicketNo = null;
+let ticketPage = 1;
+let faqPage = 1;
+let userPage = 1;
+
+// ── 工具函数 ──────────────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(BASE + path, opts);
+  if (r.status === 401) { doLogout(); return null; }
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    showToast(e.detail || '请求失败', 'error');
+    return null;
+  }
+  return r.json();
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  setTimeout(() => t.className = '', 2800);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function statusBadge(s) {
+  const map = {
+    pending:'badge-pending', assigned:'badge-assigned', processing:'badge-processing',
+    fixing:'badge-fixing', testing:'badge-testing', resolved:'badge-resolved',
+    closed:'badge-closed', rejected:'badge-rejected',
+  };
+  const labels = {
+    pending:'⏳ 待处理', assigned:'👤 已指派', processing:'🔧 处理中',
+    fixing:'🛠 修复中', testing:'🧪 验证中', resolved:'✅ 已解决',
+    closed:'📁 已关闭', rejected:'❌ 已驳回',
+  };
+  return `<span class="badge ${map[s]||''}">${labels[s]||s}</span>`;
+}
+
+function priBadge(p) {
+  const map = { critical:'badge-critical', high:'badge-high', medium:'badge-medium', low:'badge-low' };
+  const labels = { critical:'🔴 紧急', high:'🟠 高', medium:'🟡 中', low:'🟢 低' };
+  return `<span class="badge ${map[p]||''}">${labels[p]||p}</span>`;
+}
+
+// ── 登录/退出 ─────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const pwd = document.getElementById('pwd-input').value;
+  if (!pwd) return;
+  const res = await fetch(BASE + '/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: pwd }),
+  });
+  if (res.ok) {
+    const data = await res.json();
+    TOKEN = data.token;
+    localStorage.setItem('admin_token', TOKEN);
+    document.getElementById('login-err').style.display = 'none';
+    enterApp();
+  } else {
+    document.getElementById('login-err').style.display = 'block';
+  }
+}
+
+async function doLogout() {
+  await api('POST', '/admin/logout');
+  TOKEN = '';
+  localStorage.removeItem('admin_token');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-page').style.display = 'flex';
+}
+
+function enterApp() {
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  checkAI();
+  switchPage('dashboard');
+}
+
+async function checkAI() {
+  const r = await fetch('/health');
+  if (r.ok) {
+    const d = await r.json();
+    const tag = document.getElementById('ai-tag');
+    tag.textContent = d.ai_enabled ? 'AI 已开启' : 'AI 未开启';
+    tag.style.background = d.ai_enabled ? '#f0fdf4' : '#fef3c7';
+    tag.style.color = d.ai_enabled ? '#16a34a' : '#92400e';
+    tag.style.border = d.ai_enabled ? '1px solid #bbf7d0' : '1px solid #fde68a';
+  }
+}
+
+// ── 页面切换 ──────────────────────────────────────────────────────────────────
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const navEl = document.getElementById(`nav-${page}`);
+  if (navEl) navEl.classList.add('active');
+  const pages = { dashboard: renderDashboard, tickets: renderTickets, faq: renderFaq, users: renderUsers };
+  if (pages[page]) pages[page]();
+}
+
+// ── 统计看板 ──────────────────────────────────────────────────────────────────
+async function renderDashboard() {
+  document.getElementById('content').innerHTML = '<div class="empty"><div class="icon">⏳</div>加载中...</div>';
+  const data = await api('GET', '/admin/stats');
+  if (!data) return;
+
+  const t = data.tickets;
+  const maxTrend = Math.max(...data.trend.map(d => d.count), 1);
+
+  const trendBars = data.trend.map(d => `
+    <div class="chart-bar-item">
+      <div class="chart-bar-val">${d.count}</div>
+      <div class="chart-bar" style="height:${Math.round(d.count/maxTrend*80)+4}px"></div>
+      <div class="chart-bar-label">${d.date}</div>
+    </div>`).join('');
+
+  const catRows = Object.entries(data.categories).map(([k, v]) => {
+    const label = data.category_labels[k] || k;
+    const pct = t.total ? Math.round(v / t.total * 100) : 0;
+    return `<tr><td>${label}</td><td>${v}</td><td>
+      <div style="height:8px;background:#f3f4f6;border-radius:4px;overflow:hidden;width:120px">
+        <div style="height:100%;width:${pct}%;background:#4f46e5;border-radius:4px"></div>
+      </div></td><td>${pct}%</td></tr>`;
+  }).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card blue"><div class="label">工单总数</div><div class="value">${t.total}</div><div class="sub">今日新增 +${t.today}</div></div>
+      <div class="stat-card red"><div class="label">待处理</div><div class="value">${t.pending||0}</div></div>
+      <div class="stat-card orange"><div class="label">处理中</div><div class="value">${(t.processing||0)+(t.fixing||0)+(t.testing||0)}</div></div>
+      <div class="stat-card green"><div class="label">已解决</div><div class="value">${t.resolved||0}</div></div>
+      <div class="stat-card blue"><div class="label">活跃用户</div><div class="value">${data.user_count}</div></div>
+      <div class="stat-card green"><div class="label">FAQ 条目</div><div class="value">${data.faq_count}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <div class="card-title">近7天工单趋势</div>
+        <div class="chart-bar-wrap">${trendBars}</div>
+      </div>
+      <div class="card">
+        <div class="card-title">分类分布</div>
+        <table><thead><tr><th>分类</th><th>数量</th><th>占比</th><th></th></tr></thead>
+        <tbody>${catRows}</tbody></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">工单状态分布</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        ${Object.entries(data.status_labels).map(([k,v])=>`
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 16px;background:#f9fafb;border-radius:8px;min-width:130px">
+            ${statusBadge(k)}
+            <span style="font-size:20px;font-weight:700;color:#1f2937">${t[k]||0}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+// ── 工单列表 ──────────────────────────────────────────────────────────────────
+let ticketFilters = { status: '', category: '' };
+
+async function renderTickets() {
+  const params = new URLSearchParams({ page: ticketPage, page_size: 20 });
+  if (ticketFilters.status) params.set('status', ticketFilters.status);
+  if (ticketFilters.category) params.set('category', ticketFilters.category);
+
+  document.getElementById('content').innerHTML = `
+    <div class="toolbar">
+      <select onchange="ticketFilters.status=this.value;ticketPage=1;renderTickets()">
+        <option value="">全部状态</option>
+        <option value="pending">⏳ 待处理</option>
+        <option value="assigned">👤 已指派</option>
+        <option value="processing">🔧 处理中</option>
+        <option value="fixing">🛠 修复中</option>
+        <option value="testing">🧪 验证中</option>
+        <option value="resolved">✅ 已解决</option>
+        <option value="closed">📁 已关闭</option>
+        <option value="rejected">❌ 已驳回</option>
+      </select>
+      <select onchange="ticketFilters.category=this.value;ticketPage=1;renderTickets()">
+        <option value="">全部分类</option>
+        <option value="hardware">硬件侧</option>
+        <option value="software">软件侧</option>
+        <option value="network">网络侧</option>
+        <option value="content">内容侧</option>
+        <option value="device">设备侧</option>
+        <option value="other">其他</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="ticketFilters={status:'',category:''};ticketPage=1;renderTickets()">重置</button>
+    </div>
+    <div class="card" style="padding:0">
+      <div id="tickets-table-wrap"><div class="empty"><div class="icon">⏳</div>加载中...</div></div>
+    </div>`;
+
+  const data = await api('GET', `/admin/tickets?${params}`);
+  if (!data) return;
+
+  if (!data.items.length) {
+    document.getElementById('tickets-table-wrap').innerHTML = '<div class="empty"><div class="icon">🎫</div>暂无工单</div>';
+    return;
+  }
+
+  const rows = data.items.map(t => `
+    <tr>
+      <td><code style="font-size:12px;color:#4f46e5">${t.ticket_no}</code></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.title}</td>
+      <td>${t.category_label}</td>
+      <td>${priBadge(t.priority)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td>${t.media_count > 0 ? `📷${t.media_count}` : ''}</td>
+      <td style="color:#6b7280">${t.created_at}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="openTicket('${t.ticket_no}')">查看</button></td>
+    </tr>`).join('');
+
+  const totalPages = Math.ceil(data.total / data.page_size);
+  const pageBtns = Array.from({length: Math.min(totalPages, 7)}, (_, i) => {
+    const p = i + 1;
+    return `<button class="page-btn ${p===ticketPage?'active':''}" onclick="ticketPage=${p};renderTickets()">${p}</button>`;
+  }).join('');
+
+  document.getElementById('tickets-table-wrap').innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>编号</th><th>标题</th><th>分类</th><th>优先级</th><th>状态</th><th>附件</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="pagination" style="padding:12px 16px">
+      共 ${data.total} 条 &nbsp;
+      <button class="page-btn" onclick="ticketPage=Math.max(1,ticketPage-1);renderTickets()" ${ticketPage<=1?'disabled':''}>‹</button>
+      ${pageBtns}
+      <button class="page-btn" onclick="ticketPage=Math.min(${totalPages},ticketPage+1);renderTickets()" ${ticketPage>=totalPages?'disabled':''}>›</button>
+    </div>`;
+}
+
+async function openTicket(no) {
+  editingTicketNo = no;
+  document.getElementById('modal-ticket-title').textContent = `工单 ${no}`;
+  document.getElementById('modal-ticket-body').innerHTML = '<div class="empty">加载中...</div>';
+  openModal('ticket-modal');
+
+  const t = await api('GET', `/admin/tickets/${no}`);
+  if (!t) return;
+
+  const commentHtml = t.comments.map(c => `
+    <div class="comment-item ${c.is_system?'system':'user'}">
+      ${c.content}
+      <div class="meta">${c.created_at}</div>
+    </div>`).join('');
+
+  document.getElementById('modal-ticket-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+      <div class="detail-row"><span class="key">标题</span><span class="val">${t.title}</span></div>
+      <div class="detail-row"><span class="key">分类</span><span class="val">${t.category_label}</span></div>
+      <div class="detail-row"><span class="key">上报人</span><span class="val">${t.reporter||'未知'}</span></div>
+      <div class="detail-row"><span class="key">创建</span><span class="val">${t.created_at}</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div class="field-group" style="margin:0">
+        <label>状态</label>
+        <select id="edit-status">
+          ${['pending','assigned','processing','fixing','testing','resolved','closed','rejected'].map(s=>
+            `<option value="${s}" ${t.status===s?'selected':''}>${{pending:'⏳ 待处理',assigned:'👤 已指派',processing:'🔧 处理中',fixing:'🛠 修复中',testing:'🧪 验证中',resolved:'✅ 已解决',closed:'📁 已关闭',rejected:'❌ 已驳回'}[s]}</option>`
+          ).join('')}
+        </select>
+      </div>
+      <div class="field-group" style="margin:0">
+        <label>优先级</label>
+        <select id="edit-priority">
+          ${['critical','high','medium','low'].map(p=>
+            `<option value="${p}" ${t.priority===p?'selected':''}>${{critical:'🔴 紧急',high:'🟠 高',medium:'🟡 中',low:'🟢 低'}[p]}</option>`
+          ).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <label>添加备注</label>
+      <textarea id="edit-comment" rows="2" placeholder="输入备注内容..."></textarea>
+    </div>
+    ${t.media_urls.length ? `<div style="margin-bottom:12px"><label style="font-size:13px;color:#374151;font-weight:500">附件图片（${t.media_urls.length}张）</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        ${t.media_urls.map(u=>`<a href="/uploads/${u}" target="_blank"><img src="/uploads/${u}" style="height:60px;border-radius:6px;border:1px solid #e5e7eb;cursor:pointer"></a>`).join('')}
+      </div></div>` : ''}
+    <div style="margin-top:4px"><div style="font-size:13px;font-weight:500;color:#374151;margin-bottom:8px">操作记录（${t.comments.length}条）</div>
+    <div class="comment-list">${commentHtml || '<div style="color:#9ca3af;font-size:13px">暂无记录</div>'}</div></div>`;
+}
+
+async function saveTicketChanges() {
+  const status = document.getElementById('edit-status')?.value;
+  const priority = document.getElementById('edit-priority')?.value;
+  const comment = document.getElementById('edit-comment')?.value.trim();
+  const res = await api('PATCH', `/admin/tickets/${editingTicketNo}`, { status, priority, comment: comment || undefined });
+  if (res) {
+    showToast('工单已更新');
+    closeModal('ticket-modal');
+    renderTickets();
+  }
+}
+
+// ── FAQ 管理 ──────────────────────────────────────────────────────────────────
+async function renderFaq() {
+  document.getElementById('content').innerHTML = `
+    <div class="toolbar">
+      <span style="font-size:14px;color:#6b7280">FAQ 知识库</span>
+      <div class="toolbar-right">
+        <button class="btn btn-primary btn-sm" onclick="openFaqCreate()">＋ 新增 FAQ</button>
+      </div>
+    </div>
+    <div class="card" style="padding:0">
+      <div id="faq-table-wrap"><div class="empty"><div class="icon">⏳</div>加载中...</div></div>
+    </div>`;
+
+  const data = await api('GET', `/admin/faq?page=${faqPage}&page_size=50`);
+  if (!data) return;
+
+  if (!data.items.length) {
+    document.getElementById('faq-table-wrap').innerHTML = '<div class="empty"><div class="icon">💡</div>暂无 FAQ，点击右上角新增</div>';
+    return;
+  }
+
+  const catLabels = { general:'通用', hardware:'硬件侧', software:'软件侧', network:'网络侧', content:'内容侧', device:'设备侧' };
+  const rows = data.items.map(f => `
+    <tr>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.question}</td>
+      <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7280">${f.answer.replace(/\n/g,' ')}</td>
+      <td>${catLabels[f.category]||f.category}</td>
+      <td><span style="font-size:12px;color:#6b7280">${f.keywords||'-'}</span></td>
+      <td><span style="color:#f59e0b;font-weight:600">${f.hit_count}</span></td>
+      <td>${f.enabled ? '<span style="color:#10b981">●</span> 启用' : '<span style="color:#d1d5db">●</span> 禁用'}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick='openFaqEdit(${JSON.stringify(f)})'>编辑</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteFaq(${f.id},'${f.question.replace(/'/g,"\\'").substr(0,15)}')">删除</button>
+      </td>
+    </tr>`).join('');
+
+  document.getElementById('faq-table-wrap').innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>问题</th><th>答案</th><th>分类</th><th>关键词</th><th>命中数</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function openFaqCreate() {
+  editingFaqId = null;
+  document.getElementById('faq-modal-title').textContent = '新增 FAQ';
+  document.getElementById('faq-question').value = '';
+  document.getElementById('faq-answer').value = '';
+  document.getElementById('faq-keywords').value = '';
+  document.getElementById('faq-category').value = 'general';
+  openModal('faq-modal');
+}
+
+function openFaqEdit(f) {
+  editingFaqId = f.id;
+  document.getElementById('faq-modal-title').textContent = '编辑 FAQ';
+  document.getElementById('faq-question').value = f.question;
+  document.getElementById('faq-answer').value = f.answer;
+  document.getElementById('faq-keywords').value = f.keywords;
+  document.getElementById('faq-category').value = f.category;
+  openModal('faq-modal');
+}
+
+async function saveFaq() {
+  const q = document.getElementById('faq-question').value.trim();
+  const a = document.getElementById('faq-answer').value.trim();
+  if (!q || !a) { showToast('问题和答案不能为空', 'error'); return; }
+  const body = {
+    question: q, answer: a,
+    keywords: document.getElementById('faq-keywords').value.trim(),
+    category: document.getElementById('faq-category').value,
+  };
+  let res;
+  if (editingFaqId) {
+    res = await api('PATCH', `/admin/faq/${editingFaqId}`, body);
+  } else {
+    res = await api('POST', '/admin/faq', body);
+  }
+  if (res) {
+    showToast(editingFaqId ? 'FAQ 已更新' : 'FAQ 已创建');
+    closeModal('faq-modal');
+    renderFaq();
+  }
+}
+
+async function deleteFaq(id, title) {
+  if (!confirm(`确认删除「${title}...」？`)) return;
+  const res = await api('DELETE', `/admin/faq/${id}`);
+  if (res) { showToast('已删除'); renderFaq(); }
+}
+
+// ── 用户列表 ──────────────────────────────────────────────────────────────────
+async function renderUsers() {
+  document.getElementById('content').innerHTML = '<div class="empty"><div class="icon">⏳</div>加载中...</div>';
+  const data = await api('GET', `/admin/users?page=${userPage}&page_size=30`);
+  if (!data) return;
+
+  if (!data.items.length) {
+    document.getElementById('content').innerHTML = '<div class="empty"><div class="icon">👥</div>暂无用户</div>';
+    return;
+  }
+
+  const roleLabel = { collector:'采集员', admin:'管理员', engineer:'工程师' };
+  const rows = data.items.map(u => `
+    <tr>
+      <td>${u.id}</td>
+      <td><code style="font-size:12px">${u.openid}</code></td>
+      <td>${u.name||'-'}</td>
+      <td>${roleLabel[u.role]||u.role}</td>
+      <td>${u.department||'-'}</td>
+      <td><span style="font-weight:600;color:#4f46e5">${u.ticket_count}</span></td>
+      <td style="color:#6b7280">${u.created_at}</td>
+    </tr>`).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div class="card" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>OpenID</th><th>昵称</th><th>角色</th><th>部门</th><th>工单数</th><th>注册时间</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ── 初始化 ────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (TOKEN) {
+    // 验证 token 是否仍有效
+    fetch(BASE + '/admin/stats', { headers: { Authorization: `Bearer ${TOKEN}` } }).then(r => {
+      if (r.ok) enterApp();
+      else { TOKEN = ''; localStorage.removeItem('admin_token'); }
+    });
+  }
+});
+
+// 点击遮罩关闭模态框
+document.querySelectorAll('.modal-bg').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+</script>
+</body>
+</html>

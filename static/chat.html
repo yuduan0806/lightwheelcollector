@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>采集助手</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--primary:#4f46e5;--primary-dark:#4338ca;--bg:#f0f2f5;--white:#fff;--gray:#6b7280;--light:#f9fafb;--border:#e5e7eb}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;background:var(--bg);height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+
+/* 顶栏 */
+.topbar{background:var(--primary);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;box-shadow:0 2px 8px rgba(79,70,229,.3)}
+.topbar-avatar{width:36px;height:36px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.topbar-info .name{font-size:15px;font-weight:600}
+.topbar-info .status{font-size:12px;opacity:.8;display:flex;align-items:center;gap:4px}
+.status-dot{width:6px;height:6px;background:#4ade80;border-radius:50%;display:inline-block}
+.topbar-right{margin-left:auto;display:flex;gap:8px}
+.icon-btn{background:rgba(255,255,255,.15);border:none;border-radius:8px;padding:6px 10px;color:#fff;font-size:13px;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:4px}
+
+/* 消息区 */
+#chat{flex:1;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+#chat::-webkit-scrollbar{width:4px}
+#chat::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:2px}
+
+.msg{display:flex;gap:8px;max-width:85%;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg.bot{align-self:flex-start}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+
+.msg-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px}
+.msg.bot .msg-avatar{background:var(--primary);color:#fff}
+.msg.user .msg-avatar{background:#10b981;color:#fff}
+
+.msg-body{display:flex;flex-direction:column;gap:3px}
+.msg.user .msg-body{align-items:flex-end}
+
+.bubble{padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.6;word-break:break-word;white-space:pre-wrap}
+.msg.bot .bubble{background:#fff;color:#1f2937;border-radius:4px 16px 16px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.msg.user .bubble{background:var(--primary);color:#fff;border-radius:16px 4px 16px 16px}
+.bubble.img-bubble{padding:4px;background:#fff}
+.bubble.img-bubble img{max-width:200px;max-height:200px;border-radius:10px;display:block;cursor:pointer}
+
+.msg-time{font-size:11px;color:#9ca3af;padding:0 4px}
+
+/* 快捷按钮 */
+.quick-btns{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px;flex-shrink:0}
+.quick-btn{background:#fff;border:1.5px solid var(--border);border-radius:20px;padding:6px 12px;font-size:12px;color:#374151;cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0}
+.quick-btn:hover,.quick-btn:active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* 输入栏 */
+.inputbar{background:#fff;border-top:1px solid var(--border);padding:10px 12px;display:flex;align-items:flex-end;gap:8px;flex-shrink:0;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.input-actions{display:flex;gap:6px;flex-shrink:0}
+.action-btn{width:38px;height:38px;border:none;border-radius:10px;background:var(--light);color:var(--gray);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.action-btn:active{background:var(--border)}
+#msg-input{flex:1;border:1.5px solid var(--border);border-radius:20px;padding:9px 14px;font-size:14px;outline:none;resize:none;max-height:100px;line-height:1.5;font-family:inherit;transition:border-color .2s}
+#msg-input:focus{border-color:var(--primary)}
+.send-btn{width:38px;height:38px;border:none;border-radius:50%;background:var(--primary);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.send-btn:active{background:var(--primary-dark);transform:scale(.95)}
+.send-btn:disabled{background:#c7d2fe;cursor:not-allowed}
+
+/* 打字动画 */
+.typing{display:flex;align-items:center;gap:4px;padding:10px 14px}
+.typing span{width:7px;height:7px;background:#9ca3af;border-radius:50%;animation:bounce .8s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* 工单卡片 */
+.ticket-card{background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px;margin-top:4px;font-size:13px}
+.ticket-card .tk-no{font-weight:700;color:#15803d;font-size:15px;margin-bottom:6px}
+.ticket-card .tk-row{display:flex;justify-content:space-between;color:#374151;margin-bottom:3px}
+
+/* 图片预览 */
+#img-preview{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:1000;align-items:center;justify-content:center}
+#img-preview.open{display:flex}
+#img-preview img{max-width:95vw;max-height:95vh;border-radius:8px}
+#img-preview-close{position:absolute;top:16px;right:16px;color:#fff;font-size:28px;cursor:pointer;line-height:1}
+
+/* 上传进度 */
+.upload-indicator{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#eef2ff;border-radius:10px;font-size:13px;color:var(--primary)}
+
+/* 用户名弹窗 */
+#name-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center}
+#name-modal.open{display:flex}
+.name-box{background:#fff;border-radius:16px;padding:28px 24px;width:300px;text-align:center}
+.name-box h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.name-box p{font-size:13px;color:var(--gray);margin-bottom:20px}
+.name-box input{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;font-size:15px;outline:none;margin-bottom:14px;font-family:inherit}
+.name-box input:focus{border-color:var(--primary)}
+.name-box button{width:100%;background:var(--primary);color:#fff;border:none;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<div class="topbar">
+  <div class="topbar-avatar">🤖</div>
+  <div class="topbar-info">
+    <div class="name">采集助手</div>
+    <div class="status"><span class="status-dot"></span>在线 · 7×24小时</div>
+  </div>
+  <div class="topbar-right">
+    <a class="icon-btn" href="/admin/" target="_blank">后台</a>
+  </div>
+</div>
+
+<!-- 消息列表 -->
+<div id="chat"></div>
+
+<!-- 快捷按钮 -->
+<div class="quick-btns" id="quick-btns">
+  <button class="quick-btn" onclick="quickSend('我的工单')">📋 我的工单</button>
+  <button class="quick-btn" onclick="quickSend('帮助')">❓ 帮助</button>
+  <button class="quick-btn" onclick="showReport()">🚨 上报问题</button>
+  <button class="quick-btn" onclick="quickSend('统计')">📊 数据统计</button>
+</div>
+
+<!-- 输入栏 -->
+<div class="inputbar">
+  <div class="input-actions">
+    <button class="action-btn" onclick="triggerImg()" title="发图片">📷</button>
+  </div>
+  <textarea id="msg-input" placeholder="输入消息，或发图片上报问题..." rows="1"
+    oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+  <button class="send-btn" id="send-btn" onclick="sendMsg()">➤</button>
+</div>
+<input type="file" id="file-input" accept="image/*" capture="environment" style="display:none" onchange="handleImg(this)">
+
+<!-- 图片预览 -->
+<div id="img-preview" onclick="this.classList.remove('open')">
+  <span id="img-preview-close">✕</span>
+  <img id="img-preview-src" src="">
+</div>
+
+<!-- 用户名弹窗 -->
+<div id="name-modal">
+  <div class="name-box">
+    <h3>👋 你好</h3>
+    <p>请输入你的姓名，方便跟踪工单</p>
+    <input type="text" id="name-input" placeholder="例：张伟" maxlength="20"
+      onkeydown="if(event.key==='Enter')saveName()">
+    <button onclick="saveName()">开始使用</button>
+  </div>
+</div>
+
+<script>
+const API = '';
+let userId = localStorage.getItem('chat_uid') || ('u' + Date.now() + Math.random().toString(36).slice(2,6));
+let userName = localStorage.getItem('chat_name') || '';
+localStorage.setItem('chat_uid', userId);
+
+// ── 初始化 ─────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (!userName) {
+    document.getElementById('name-modal').classList.add('open');
+    setTimeout(() => document.getElementById('name-input').focus(), 300);
+  } else {
+    startChat();
+  }
+});
+
+function saveName() {
+  const v = document.getElementById('name-input').value.trim();
+  if (!v) return;
+  userName = v;
+  localStorage.setItem('chat_name', userName);
+  document.getElementById('name-modal').classList.remove('open');
+  startChat();
+}
+
+function startChat() {
+  addMsg('bot', `你好 ${userName}！👋\n\n我是采集团队智能助手，可以帮你：\n• 回答设备使用和故障问题\n• 上报问题工单（也可以直接发图片）\n• 查看工单进度\n\n直接说你遇到了什么问题吧～`);
+}
+
+// ── 消息渲染 ───────────────────────────────────────────────────────────────
+function now() {
+  return new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
+}
+
+function addMsg(role, text, extra) {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const avatar = role === 'bot' ? '🤖' : userName.slice(0,1);
+  const time = now();
+
+  // 检测是否是工单创建回复，渲染为卡片
+  let bubbleHtml = '';
+  if (role === 'bot' && text.includes('工单编号：')) {
+    const lines = text.split('\n').filter(Boolean);
+    const noLine = lines.find(l => l.includes('工单编号：'));
+    const titleLine = lines.find(l => l.includes('标题：'));
+    const catLine = lines.find(l => l.includes('分类：'));
+    const no = noLine ? noLine.replace('工单编号：','').trim() : '';
+    const title = titleLine ? titleLine.replace('标题：','').trim() : '';
+    const cat = catLine ? catLine.replace('分类：','').trim() : '';
+    bubbleHtml = `<div class="bubble">✅ 工单已创建！
+<div class="ticket-card">
+  <div class="tk-no">📋 ${no}</div>
+  <div class="tk-row"><span>标题</span><span>${title}</span></div>
+  <div class="tk-row"><span>分类</span><span>${cat}</span></div>
+  <div class="tk-row"><span>状态</span><span>⏳ 待处理</span></div>
+</div>
+发送「工单 ${no}」可查看详情</div>`;
+  } else if (extra === 'img') {
+    bubbleHtml = `<div class="bubble img-bubble"><img src="${text}" onclick="previewImg(this.src)"></div>`;
+  } else {
+    const escaped = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    bubbleHtml = `<div class="bubble">${escaped}</div>`;
+  }
+
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div class="msg-body">
+      ${bubbleHtml}
+      <div class="msg-time">${time}</div>
+    </div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typing-indicator';
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-body">
+      <div class="bubble" style="padding:10px 14px">
+        <div class="typing"><span></span><span></span><span></span></div>
+      </div>
+    </div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+// ── 发消息 ─────────────────────────────────────────────────────────────────
+async function sendMsg() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  autoResize(input);
+  addMsg('user', text);
+  await callApi(text);
+}
+
+async function quickSend(text) {
+  addMsg('user', text);
+  await callApi(text);
+}
+
+async function callApi(text) {
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  addTyping();
+
+  try {
+    const res = await fetch(`${API}/chat`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ user_id: userId, user_name: userName, message: text }),
+    });
+    const data = await res.json();
+    removeTyping();
+    addMsg('bot', data.reply);
+  } catch(e) {
+    removeTyping();
+    addMsg('bot', '网络异常，请稍后重试');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMsg();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// ── 图片上传 ───────────────────────────────────────────────────────────────
+function triggerImg() {
+  document.getElementById('file-input').click();
+}
+
+async function handleImg(input) {
+  const file = input.files[0];
+  if (!file) return;
+  input.value = '';
+
+  // 本地预览
+  const localUrl = URL.createObjectURL(file);
+  addMsg('user', localUrl, 'img');
+
+  // 显示上传中
+  const chat = document.getElementById('chat');
+  const uploading = document.createElement('div');
+  uploading.className = 'msg bot';
+  uploading.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-body">
+      <div class="bubble upload-indicator">📤 图片上传中...</div>
+    </div>`;
+  chat.appendChild(uploading);
+  chat.scrollTop = chat.scrollHeight;
+
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('user_id', userId);
+    form.append('user_name', userName);
+
+    const res = await fetch(`${API}/chat/image`, { method:'POST', body: form });
+    const data = await res.json();
+    uploading.remove();
+    addMsg('bot', data.reply);
+  } catch(e) {
+    uploading.remove();
+    addMsg('bot', '图片上传失败，请重试');
+  }
+}
+
+function previewImg(src) {
+  document.getElementById('img-preview-src').src = src;
+  document.getElementById('img-preview').classList.add('open');
+}
+
+// ── 上报快捷 ───────────────────────────────────────────────────────────────
+function showReport() {
+  addMsg('bot', '请按以下格式发送：\n\n上报 分类 问题描述\n\n例如：\n• 上报 硬件侧 设备无法开机\n• 上报 软件侧 应用一直闪退\n• 上报 网络侧 WiFi 连不上\n\n分类可选：硬件侧 / 软件侧 / 网络侧 / 内容侧 / 设备侧 / 其他\n\n也可以直接发图片，我会帮你建工单 📷');
+}
+</script>
+</body>
+</html>
